@@ -1,0 +1,23 @@
+{
+  "name": "genba-photo-sorter",
+  "version": "1.0.2",
+  "description": "写真のGPSデータで登録地点ごとのフォルダへ振り分けるWindowsアプリ",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "start:auto": "electron . --auto",
+    "pack:win": "electron-packager . GenbaPhotoSorter --platform=win32 --arch=x64 --out=dist --overwrite --asar --ignore=^/dist --ignore=^/tools --ignore=^/testdata"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "exifr": "^7.1.3"
+  },
+  "devDependencies": {
+    "@electron/packager": "^20.3.1",
+    "electron": "^45.5.0",
+    "leaflet": "^1.9.4"
+  },
+  "productName": "写真の場所データからフォルダ分けをするやつ"
+}

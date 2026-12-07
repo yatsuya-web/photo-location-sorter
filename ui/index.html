@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https://cyberjapandata.gsi.go.jp; style-src 'self' 'unsafe-inline'; script-src 'self'">
+<title>写真の場所データからフォルダ分けをするやつ</title>
+<link rel="stylesheet" href="vendor/leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="brand"><span class="logo">▣</span>写真の場所データからフォルダ分けをするやつ</div>
+  <div class="status" id="status">準備ができています</div>
+  <div class="bar"><div id="barFill"></div></div>
+  <button id="btnDry" class="ghost" title="写真は動かさず、どこへ行くかだけ見ます">試しに確認</button>
+  <button id="btnRun" class="primary">▶ 仕分け開始</button>
+</header>
+
+<main>
+  <aside>
+    <nav class="tabs">
+      <button data-tab="sites" class="on">現場一覧</button>
+      <button data-tab="history">履歴</button>
+      <button data-tab="settings">設定</button>
+    </nav>
+
+    <!-- 現場一覧 -->
+    <section id="tab-sites" class="tab on">
+      <div id="placeList"></div>
+      <div id="siteList"></div>
+      <button id="btnAdd" class="add">＋ 現場を追加</button>
+
+      <form id="siteForm" class="card form hidden" autocomplete="off">
+        <h3 id="formTitle">現場を追加</h3>
+        <label>現場名
+          <input id="fName" required placeholder="例：〇〇様邸">
+        </label>
+        <label>場所
+          <div class="row">
+            <input id="fGeo" placeholder="Googleマップのリンク、または座標（34.96, 136.62 ／ 34°55'02.9&quot;N 136°34'56.3&quot;E）">
+            <button type="button" id="btnGeo" class="small">読み取る</button>
+          </div>
+          <span class="hint">地図をクリックしても場所を決められます</span>
+          <span class="geoOut" id="fGeoOut">未設定</span>
+        </label>
+        <label>この範囲で撮った写真を移す（半径）
+          <div class="row">
+            <input type="range" id="fRadiusR" min="20" max="500" step="10">
+            <input type="number" id="fRadius" min="5" max="5000" class="num"> m
+          </div>
+        </label>
+        <label>移動先フォルダ
+          <div class="row">
+            <input id="fFolder" placeholder="空欄なら「移動先の親フォルダ\現場名」">
+            <button type="button" id="btnFolder" class="small">参照</button>
+          </div>
+        </label>
+        <div class="row end">
+          <button type="button" id="btnDel" class="danger small hidden">削除</button>
+          <span class="grow"></span>
+          <button type="button" id="btnCancel" class="ghost small">やめる</button>
+          <button type="submit" class="primary small">保存</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- 履歴 -->
+    <section id="tab-history" class="tab">
+      <div class="row"><button id="btnLog" class="ghost small">ログのフォルダを開く</button></div>
+      <div id="runList"></div>
+    </section>
+
+    <!-- 設定 -->
+    <section id="tab-settings" class="tab">
+      <div class="card">
+        <h3>仕分け元フォルダ</h3>
+        <p class="hint">Dropboxのカメラアップロードなど、写真が溜まるフォルダ</p>
+        <div class="path" id="sSource">未設定</div>
+        <div class="row"><button class="small" data-pick="sourceDir">変更</button><button class="ghost small" data-open="sourceDir">開く</button></div>
+      </div>
+      <div class="card">
+        <h3>移動先の親フォルダ</h3>
+        <p class="hint">現場ごとの移動先を空欄にしたとき、この中に「現場名」のフォルダを作ります</p>
+        <div class="path" id="sDest">未設定（仕分け元の隣に「現場別」を作ります）</div>
+        <div class="row"><button class="small" data-pick="destRoot">変更</button><button class="ghost small" data-open="destRoot">開く</button></div>
+      </div>
+      <div class="card">
+        <h3>ログの保存先</h3>
+        <p class="hint">月ごとのCSVと日報を置きます。Dropbox内にするとスマホからも見られます</p>
+        <div class="path" id="sLog">未設定（アプリの設定フォルダ）</div>
+        <div class="row"><button class="small" data-pick="logDir">変更</button></div>
+      </div>
+      <div class="card">
+        <h3>新しい現場の半径（初期値）</h3>
+        <div class="row"><input type="number" id="sRadius" class="num" min="5" max="5000"> m</div>
+      </div>
+      <div class="card">
+        <h3>「ここは何ですか？」と聞く枚数</h3>
+        <p class="hint">どの現場にも入らない写真が、同じ場所（上の半径以内）にこの枚数たまったら聞きます</p>
+        <div class="row"><input type="number" id="sAskMin" class="num" min="2" max="200"> 枚</div>
+      </div>
+      <div class="card">
+        <h3>「現場ではない」と答えた場所</h3>
+        <p class="hint">自宅・事務所・資材置き場など。ここで撮った写真は聞かずにそのまま残します</p>
+        <div id="ignoreList"></div>
+      </div>
+      <div class="card">
+        <h3>毎日の自動実行</h3>
+        <p class="hint">毎日決まった時刻にこのアプリが起動して仕分けし、終わると閉じます（PCが起動しているとき）</p>
+        <div class="row"><input type="time" id="sTime"><button id="btnAutoOn" class="small">登録</button><button id="btnAutoOff" class="ghost small">解除</button></div>
+        <div class="hint" id="autoState">確認中…</div>
+      </div>
+    </section>
+  </aside>
+
+  <div id="mapWrap">
+    <div id="map"></div>
+    <div id="feed" class="hidden">
+      <div class="feedHead"><span id="feedTitle">仕分け中</span><span id="feedCount"></span></div>
+      <ul id="feedList"></ul>
+    </div>
+    <div id="tray" class="hidden">
+      <div class="folder"><div class="ftab"></div><div class="body"><b id="trayCount">0</b><span>枚</span></div></div>
+      <div class="trayLbl">仕分け元フォルダ</div>
+    </div>
+    <div id="summary" class="hidden"></div>
+  </div>
+</main>
+
+<script src="vendor/leaflet.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
