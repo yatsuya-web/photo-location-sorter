@@ -8,6 +8,7 @@ let cfg = null;
 let running = false;
 let editing = null; // 編集中の現場（新規は {}）
 let tempPos = null; // 編集中に選んだ場所
+let movingPin = false;
 let geoRead = 0;
 const siteLayers = {}; // id -> {marker, circle, count}
 let tempLayer = null;
@@ -38,7 +39,11 @@ function pinIcon(site, count, temp) {
   return L.divIcon({
     className: '',
     iconSize: [0, 0],
-    html: `<div class="pinWrap${temp ? ' temp' : ''}" style="--c:${temp ? '' : colorOf(site)}"><div class="pin">${count ?? ''}</div><div class="pinLbl">${esc(site.name || '新しい現場')}</div></div>`,
+    html: `<div class="pinWrap${temp ? ' temp' : ''}" style="--c:${temp ? '' : colorOf(site)}">
+      <div class="pin">${count ?? ''}</div>
+      <div class="pinLbl pinLbl-actions">${esc(site.name || '新しい現場')}<button type="button" class="pin-options"
+        data-pin-actions="${temp ? '' : esc(site.id)}" aria-label="${esc(site.name || '新しい現場')}の操作" aria-haspopup="dialog">⋯</button></div>
+    </div>`,
   });
 }
 
@@ -83,24 +88,79 @@ function renderSites() {
   drawSites();
 }
 
+map.getContainer().addEventListener('click', (event) => {
+  const button = event.target.closest('[data-pin-actions]');
+  if (!button) return;
+  event.stopPropagation();
+  if (running) return;
+  const isDraft = !button.dataset.pinActions;
+  const site = cfg.sites.find((s) => s.id === (isDraft ? editing?.id : button.dataset.pinActions));
+  const point = isDraft ? tempPos : site;
+  if (!point) return;
+  const actions = document.createElement('div');
+  actions.className = 'map-pin-actions';
+  actions.setAttribute('aria-label', '現場ピンの操作');
+  actions.innerHTML = '<button type="button" class="small" data-move>ピンを移動</button><button type="button" class="danger small" data-remove></button>';
+  const move = actions.querySelector('[data-move]');
+  const remove = actions.querySelector('[data-remove]');
+  remove.textContent = site ? '現場を削除' : '仮ピンを外す';
+  move.onclick = () => {
+    map.closePopup();
+    if (running) return;
+    if (!isDraft && editing?.id !== site.id) openForm(site);
+    movingPin = true;
+    setTemp(tempPos);
+    $('#pinMoveHint').classList.remove('hidden');
+  };
+  remove.onclick = () => {
+    map.closePopup();
+    if (site) return removeSite(site);
+    if (running) return;
+    geoRead++;
+    movingPin = false;
+    $('#fGeo').value = '';
+    $('#pinMoveHint').classList.add('hidden');
+    setTemp(null);
+  };
+  L.popup({ offset: [24, -14], closeButton: false })
+    .setLatLng([point.lat, point.lng]).setContent(actions).openOn(map);
+  move.focus();
+}, true);
+
+function showTempCoordinates(pos) {
+  const out = $('#fGeoOut');
+  out.classList.remove('err');
+  out.textContent = pos ? `${pos.lat.toFixed(6)}, ${pos.lng.toFixed(6)}` : '未設定';
+}
+
 function setTemp(pos) {
   tempPos = pos;
   if (tempLayer) tempLayer.forEach((l) => l.remove());
   tempLayer = null;
-  const out = $('#fGeoOut');
-  if (!pos) { out.textContent = '未設定'; out.classList.remove('err'); return; }
-  out.classList.remove('err');
-  out.textContent = `${pos.lat.toFixed(6)}, ${pos.lng.toFixed(6)}`;
+  showTempCoordinates(pos);
+  if (!pos) return;
   const r = Number($('#fRadius').value) || cfg.defaultRadius;
-  tempLayer = [
-    L.circle([pos.lat, pos.lng], { radius: r, color: mapAccent, weight: 2, fillOpacity: 0.15 }).addTo(map),
-    L.marker([pos.lat, pos.lng], { icon: pinIcon({ name: $('#fName').value }, '', true) }).addTo(map),
-  ];
+  const circle = L.circle([pos.lat, pos.lng], { radius: r, color: mapAccent, weight: 2, fillOpacity: 0.15 }).addTo(map);
+  const marker = L.marker([pos.lat, pos.lng], {
+    icon: pinIcon({ name: $('#fName').value }, '', true), draggable: movingPin, zIndexOffset: 1000,
+  }).addTo(map);
+  marker.on('drag', () => circle.setLatLng(marker.getLatLng()));
+  marker.on('dragend', () => {
+    geoRead++;
+    $('#fGeo').value = '';
+    const { lat, lng } = marker.getLatLng();
+    tempPos = { lat, lng: L.Util.wrapNum(lng, [-180, 180], true) };
+    showTempCoordinates(tempPos);
+  });
+  tempLayer = [circle, marker];
 }
 
 function openForm(site, preset) {
   if (running) return;
+  map.closePopup();
   geoRead++;
+  movingPin = false;
+  $('#pinMoveHint').classList.add('hidden');
   switchTab('sites');
   editing = site || { fromPlace: preset?.id };
   $('#formTitle').textContent = site ? '現場を編集' : '現場を追加';
@@ -116,8 +176,11 @@ function openForm(site, preset) {
   $('#fName').focus();
 }
 function closeForm() {
+  map.closePopup();
   geoRead++;
   editing = null;
+  movingPin = false;
+  $('#pinMoveHint').classList.add('hidden');
   setTemp(null);
   $('#siteForm').classList.add('hidden');
   $('#btnAdd').classList.remove('hidden');
@@ -194,14 +257,17 @@ $('#siteForm').onsubmit = async (e) => {
   await loadPlaces();
   if (fromPlace && confirm(`「${s.name}」を登録しました。\nこの場所の写真を今すぐ仕分けますか？`)) run(false);
 };
-$('#btnDel').onclick = async () => {
-  if (!editing?.id) return;
-  if (!confirm(`「${editing.name}」を一覧から削除しますか？\n（移動済みの写真やフォルダはそのまま残ります）`)) return;
-  cfg.sites = cfg.sites.filter((x) => x.id !== editing.id);
-  await api.setConfig(cfg);
-  closeForm();
+async function removeSite(site) {
+  if (!site?.id || running) return;
+  if (!confirm(`「${site.name}」を一覧から削除しますか？\n（移動済みの写真やフォルダはそのまま残ります）`)) return;
+  const updated = { ...cfg, sites: cfg.sites.filter((x) => x.id !== site.id) };
+  await api.setConfig(updated);
+  cfg = updated;
+  if (editing?.id === site.id) closeForm();
   renderSites();
-};
+  await loadPlaces();
+}
+$('#btnDel').onclick = () => removeSite(editing);
 
 // ---------- タブ ----------
 function switchTab(name) {

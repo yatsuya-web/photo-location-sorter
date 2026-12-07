@@ -1,6 +1,6 @@
 {
   "name": "genba-photo-sorter",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "description": "写真のGPSデータで登録地点ごとのフォルダへ振り分けるWindowsアプリ",
   "main": "main.js",
   "scripts": {
