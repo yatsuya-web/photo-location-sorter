@@ -1,6 +1,7 @@
 // 現場写真仕分け — 画面
 const $ = (s) => document.querySelector(s);
-const COLORS = ['#d9622b', '#2b7bd9', '#2f9e5b', '#9b4dca', '#c9a227', '#d43f6f', '#1f9aa8', '#7a5c3e', '#5b6bd6', '#6e9f2f'];
+const mapAccent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
+const COLORS = [mapAccent, '#34657c', '#397253', '#785981', '#856526', '#945365', '#356d6b', '#785940', '#515d86', '#60723c'];
 const AUTO = new URLSearchParams(location.search).get('auto') === '1';
 
 let cfg = null;
@@ -91,7 +92,7 @@ function setTemp(pos) {
   out.textContent = `${pos.lat.toFixed(6)}, ${pos.lng.toFixed(6)}`;
   const r = Number($('#fRadius').value) || cfg.defaultRadius;
   tempLayer = [
-    L.circle([pos.lat, pos.lng], { radius: r, color: '#d9622b', weight: 2, fillOpacity: 0.15 }).addTo(map),
+    L.circle([pos.lat, pos.lng], { radius: r, color: mapAccent, weight: 2, fillOpacity: 0.15 }).addTo(map),
     L.marker([pos.lat, pos.lng], { icon: pinIcon({ name: $('#fName').value }, '', true) }).addTo(map),
   ];
 }
@@ -213,7 +214,7 @@ function renderIgnores() {
     const z = list.find((x) => x.id === el.dataset.id);
     el.querySelector('[data-act=view]').onclick = () => {
       map.setView([z.lat, z.lng], 17);
-      const c = L.circle([z.lat, z.lng], { radius: z.radius, color: '#8b8880', weight: 2, dashArray: '4 4', fillOpacity: 0.1 }).addTo(map);
+      const c = L.circle([z.lat, z.lng], { radius: z.radius, color: '#62756d', weight: 2, dashArray: '4 4', fillOpacity: 0.1 }).addTo(map);
       setTimeout(() => c.remove(), 4000);
     };
     el.querySelector('[data-act=del]').onclick = async () => {
@@ -296,7 +297,7 @@ function bump(siteId) {
 // 撮影地点に小さな点を残す
 function markShot(item, color) {
   L.circleMarker([item.lat, item.lng], {
-    radius: 4, color: '#fff', weight: 1, fillColor: color || '#bdb8ad', fillOpacity: color ? 0.9 : 0.7,
+    radius: 4, color: '#fff', weight: 1, fillColor: color || '#a3b7ad', fillOpacity: color ? 0.9 : 0.7,
   }).bindTooltip(`${esc(item.name)}<br>${esc(item.taken || '')}`).addTo(runLayer);
 }
 
@@ -481,7 +482,7 @@ function renderPlaces() {
     api.placeThumbs(p.samples).then((urls) => {
       el.querySelector('.thumbs').innerHTML = urls.map((u) => `<img src="${u}" alt="">`).join('');
     });
-    L.circle([p.lat, p.lng], { radius: p.radius, color: '#d9622b', weight: 2, dashArray: '2 6', fillOpacity: 0.06 }).addTo(placeLayer);
+    L.circle([p.lat, p.lng], { radius: p.radius, color: mapAccent, weight: 2, dashArray: '2 6', fillOpacity: 0.06 }).addTo(placeLayer);
     L.marker([p.lat, p.lng], { icon: L.divIcon({ className: '', iconSize: [0, 0], html: '<div class="pinWrap"><div class="qpin">？</div><div class="pinLbl">ここは何？</div></div>' }) })
       .on('click', () => focusPlace(p)).addTo(placeLayer);
   });

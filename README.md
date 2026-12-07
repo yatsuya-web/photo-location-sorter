@@ -4,9 +4,9 @@
 
 ## ダウンロード
 
-[GitHub Releases](https://github.com/yatsuya-web/photo-location-sorter/releases/latest) から Windows 64ビット版の `PhotoLocationSorter-win-x64.zip` をダウンロードしてください。ZIPをすべて展開し、「PhotoLocationSorter」フォルダ内の「写真の場所データからフォルダ分けをするやつ.exe」を開きます。
+[Windows 64ビット版ZIPをダウンロード](https://github.com/yatsuya-web/photo-location-sorter/releases/latest/download/PhotoLocationSorter-win-x64.zip)。[変更履歴とSHA-256](https://github.com/yatsuya-web/photo-location-sorter/releases/latest) も確認できます。ZIPをすべて展開し、「PhotoLocationSorter」フォルダ内の「写真の場所データからフォルダ分けをするやつ.exe」を開きます。
 
-[使い方](使い方.txt) · [やつ屋](https://home.yatsuya-web.chatgpt.site/#windows-tools)
+[使い方](使い方.txt) · [やつ屋](https://home.yatsuya-web.chatgpt.site/windows-tools/photo-location-sorter/)
 
 ## ダウンロードしたファイルを確認する
 

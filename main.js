@@ -76,7 +76,7 @@ function createWindow() {
     minWidth: 1000,
     minHeight: 640,
     title: '写真の場所データからフォルダ分けをするやつ',
-    backgroundColor: '#f4f1ea',
+    backgroundColor: '#f4f7f5',
     autoHideMenuBar: true,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false },
   });
