@@ -9,7 +9,7 @@ const IMAGE_EXT = new Set(['.jpg', '.jpeg', '.heic', '.heif', '.png', '.dng', '.
 // Googleマップのリンクや「緯度, 経度」から座標を取り出す
 function parseLatLng(text) {
   if (!text) return null;
-  const s = decodeSafe(String(text));
+  const s = decodeSafe(String(text)).normalize('NFKC').replace(/[\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, '');
   const dms = parseDms(s);
   if (dms) return dms;
   const tries = [
@@ -31,7 +31,7 @@ function parseLatLng(text) {
 }
 // 度分秒： 34°55'02.9"N 136°34'56.3"E ／ 北緯34度55分2.9秒 東経136度34分56.3秒
 function parseDms(s) {
-  const t = s.replace(/[′’‘]/g, "'").replace(/[″”“]/g, '"');
+  const t = s.replace(/[′’‘]/g, "'").replace(/[″”“]/g, '"').replace(/\+/g, ' ');
   const part = String.raw`([NS北南]緯?)?\s*(\d{1,3}(?:\.\d+)?)\s*[°度]\s*(?:(\d{1,2}(?:\.\d+)?)\s*['分]\s*)?(?:(\d{1,2}(?:\.\d+)?)\s*(?:"|''|秒)\s*)?([NSEW北南東西])?`;
   const re = new RegExp(part + String.raw`\s*[,，、\s]\s*` + part.replace('[NS北南]緯?', '[EW東西]経?'), 'i');
   const m = t.match(re);

@@ -40,9 +40,10 @@
             <input id="fGeo" placeholder="Googleマップのリンク、または座標（34.96, 136.62 ／ 34°55'02.9&quot;N 136°34'56.3&quot;E）">
             <button type="button" id="btnGeo" class="small">読み取る</button>
           </div>
-          <span class="hint">地図をクリックしても場所を決められます</span>
-          <span class="geoOut" id="fGeoOut">未設定</span>
+          <span class="hint">十進数・度分秒・Googleマップのリンクを貼り付けられます。地図のクリックでも指定できます。</span>
+          <span class="geoOut" id="fGeoOut" role="status">未設定</span>
         </label>
+        <div class="row map-actions"><button type="button" id="btnGoogleMaps" class="ghost small">Googleマップを開く</button></div>
         <label>この範囲で撮った写真を移す（半径）
           <div class="row">
             <input type="range" id="fRadiusR" min="20" max="500" step="10">

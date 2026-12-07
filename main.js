@@ -119,6 +119,17 @@ ipcMain.handle('dialog:folder', async (_e, start) => {
 });
 ipcMain.handle('shell:open', (_e, p) => shell.openPath(p));
 
+ipcMain.handle('geo:open-maps', (_e, point) => {
+  const { lat, lng } = point || {};
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
+    return shell.openExternal('https://www.google.com/maps/');
+  }
+  const url = new URL('https://www.google.com/maps/search/');
+  url.searchParams.set('api', '1');
+  url.searchParams.set('query', [lat, lng].join(','));
+  return shell.openExternal(url.href);
+});
+
 // Googleマップのリンク・座標の文字列から緯度経度を取り出す（短縮リンクは展開する）
 ipcMain.handle('geo:parse', async (_e, text) => {
   text = String(text || '').trim();

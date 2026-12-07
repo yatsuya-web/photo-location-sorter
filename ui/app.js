@@ -8,6 +8,7 @@ let cfg = null;
 let running = false;
 let editing = null; // 編集中の現場（新規は {}）
 let tempPos = null; // 編集中に選んだ場所
+let geoRead = 0;
 const siteLayers = {}; // id -> {marker, circle, count}
 let tempLayer = null;
 const runLayer = L.layerGroup();
@@ -99,6 +100,7 @@ function setTemp(pos) {
 
 function openForm(site, preset) {
   if (running) return;
+  geoRead++;
   switchTab('sites');
   editing = site || { fromPlace: preset?.id };
   $('#formTitle').textContent = site ? '現場を編集' : '現場を追加';
@@ -114,6 +116,7 @@ function openForm(site, preset) {
   $('#fName').focus();
 }
 function closeForm() {
+  geoRead++;
   editing = null;
   setTemp(null);
   $('#siteForm').classList.add('hidden');
@@ -126,18 +129,44 @@ $('#fRadiusR').oninput = () => { $('#fRadius').value = $('#fRadiusR').value; if 
 $('#fRadius').oninput = () => { $('#fRadiusR').value = $('#fRadius').value; if (tempPos) setTemp(tempPos); };
 $('#fName').oninput = () => { if (tempPos) setTemp(tempPos); };
 $('#btnGeo').onclick = readGeo;
+$('#fGeo').addEventListener('input', () => {
+  geoRead++;
+  setTemp(null);
+});
 $('#fGeo').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); readGeo(); } });
 $('#fGeo').addEventListener('paste', () => setTimeout(readGeo, 50));
 async function readGeo() {
   const t = $('#fGeo').value.trim();
-  if (!t) return;
+  if (!editing || !t) return false;
+  const read = ++geoRead;
+  $('#fGeoOut').classList.remove('err');
   $('#fGeoOut').textContent = '読み取り中…';
   const r = await api.parseGeo(t);
-  if (r && !r.error) { setTemp(r); map.setView([r.lat, r.lng], 17); }
-  else { $('#fGeoOut').textContent = r?.error || '読み取れませんでした'; $('#fGeoOut').classList.add('err'); }
+  if (read !== geoRead) return false;
+  if (r && !r.error) {
+    setTemp(r);
+    map.setView([r.lat, r.lng], 17);
+    return true;
+  }
+  setTemp(null);
+  $('#fGeoOut').textContent = r?.error || '読み取れませんでした';
+  $('#fGeoOut').classList.add('err');
+  return false;
 }
+$('#btnGoogleMaps').onclick = async () => {
+  if (!tempPos && $('#fGeo').value.trim()) await readGeo();
+  if (!editing) return;
+  try {
+    await api.openGoogleMaps(tempPos);
+  } catch {
+    $('#fGeoOut').textContent = 'Googleマップを開けませんでした。';
+    $('#fGeoOut').classList.add('err');
+  }
+};
 map.on('click', (e) => {
   if (!editing) return;
+  geoRead++;
+  $('#fGeo').value = '';
   setTemp({ lat: e.latlng.lat, lng: e.latlng.lng });
 });
 $('#btnFolder').onclick = async () => {
@@ -146,6 +175,8 @@ $('#btnFolder').onclick = async () => {
 };
 $('#siteForm').onsubmit = async (e) => {
   e.preventDefault();
+  if (!editing) return;
+  if (!tempPos && $('#fGeo').value.trim() && !(await readGeo())) return;
   if (!tempPos) { $('#fGeoOut').textContent = '場所を決めてください（リンクを貼るか地図をクリック）'; $('#fGeoOut').classList.add('err'); return; }
   const s = {
     id: editing.id || 's' + Date.now().toString(36),

@@ -83,6 +83,7 @@ button.add { width: 100%; border-style: dashed; color: var(--sub); background: t
 
 .form label { display: block; margin-bottom: 12px; font-size: 13px; color: var(--sub); }
 .form label > input, .form label > .row { margin-top: 4px; }
+.form .map-actions { margin-bottom: 12px; }
 .geoOut { font-family: Consolas, monospace; font-size: 12px; color: var(--ink); }
 .geoOut.err { color: #b3261e; font-family: inherit; }
 

@@ -6,6 +6,7 @@ contextBridge.exposeInMainWorld('api', {
   pickFolder: (start) => ipcRenderer.invoke('dialog:folder', start),
   openPath: (p) => ipcRenderer.invoke('shell:open', p),
   parseGeo: (t) => ipcRenderer.invoke('geo:parse', t),
+  openGoogleMaps: (point) => ipcRenderer.invoke('geo:open-maps', point),
   scan: (opts) => ipcRenderer.invoke('run:scan', opts),
   move: (item) => ipcRenderer.invoke('run:move', item),
   finish: (s) => ipcRenderer.invoke('run:finish', s),
