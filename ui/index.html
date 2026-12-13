@@ -9,35 +9,52 @@
 </head>
 <body>
 <header>
-  <div class="brand"><span class="logo">▣</span>写真の場所データからフォルダ分けをするやつ</div>
-  <div class="status" id="status">準備ができています</div>
-  <div class="bar"><div id="barFill"></div></div>
-  <button id="btnDry" class="ghost" title="写真は動かさず、どこへ行くかだけ見ます">試しに確認</button>
-  <button id="btnRun" class="primary">▶ 仕分け開始</button>
+  <div class="brand">
+    <img src="sorter.svg" width="88" height="71" alt="">
+    <div><div class="byline">やつ屋 <span>Windows版　v1.1.0</span></div>
+    <h1>写真の場所データからフォルダ分けをするやつ</h1></div>
+  </div>
+  <div class="commands">
+    <button id="btnDry" class="ghost" title="写真を移動せず、仕分け先を確認します">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12Q12-4 22 12Q12 28 2 12Z"/><circle cx="12" cy="12" r="3.3"/></svg>試しに確認
+    </button>
+    <button id="btnRun" class="primary">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path fill="currentColor" d="M6 4L19 12 6 20Z"/></svg>仕分け開始
+    </button>
+  </div>
 </header>
 
 <main>
   <aside>
-    <nav class="tabs">
-      <button data-tab="sites" class="on">現場一覧</button>
-      <button data-tab="history">履歴</button>
-      <button data-tab="settings">設定</button>
+    <nav class="tabs" aria-label="操作メニュー">
+      <button data-tab="sites" class="on" aria-pressed="true"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 10Q20 15 12 22Q4 15 4 10A8 8 0 1 1 20 10Z"/><circle cx="12" cy="10" r="2.7"/></svg>現場一覧</button>
+      <button data-tab="history" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2 7M3 5v6h6M12 7v6l3 2"/></svg>履歴</button>
+      <button data-tab="settings" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2.7"/><circle cx="15" cy="17" r="2.7"/></svg>設定</button>
     </nav>
 
     <!-- 現場一覧 -->
     <section id="tab-sites" class="tab on">
-      <div id="placeList"></div>
-      <div id="siteList"></div>
-      <button id="btnAdd" class="add">＋ 現場を追加</button>
+      <div id="overview">
+        <button id="sourceLink" title="設定で仕分け元を変更">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 7V4h8l3 3h8v12H2V7Z" fill="#ffe19c"/><path d="M2 9h20l-2 10H2Z" fill="#ffce5f"/></svg>
+          <span><strong>仕分け元フォルダ</strong><span id="sourceLabel">設定でフォルダを選択</span></span>
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
+        </button>
+        <div class="list-head"><h2>登録した現場 <span id="siteCount"></span></h2>
+          <button id="btnAdd" class="add">＋ 現場を追加</button>
+        </div>
+        <div id="placeList"></div>
+        <div id="siteList"></div>
+      </div>
 
       <form id="siteForm" class="card form hidden" autocomplete="off">
         <h3 id="formTitle">現場を追加</h3>
         <label>現場名
-          <input id="fName" required placeholder="例：〇〇様邸">
+          <input id="fName" required placeholder="例：名古屋駅">
         </label>
         <label>場所
           <div class="row">
-            <input id="fGeo" placeholder="Googleマップのリンク、または座標（34.96, 136.62 ／ 34°55'02.9&quot;N 136°34'56.3&quot;E）">
+            <input id="fGeo" placeholder="座標またはGoogleマップのリンク">
             <button type="button" id="btnGeo" class="small">読み取る</button>
           </div>
           <span class="hint">十進数・度分秒・Googleマップのリンクを貼り付けられます。地図のクリックでも指定できます。</span>
@@ -60,7 +77,7 @@
         <div class="row end">
           <button type="button" id="btnDel" class="danger small hidden">削除</button>
           <span class="grow"></span>
-          <button type="button" id="btnCancel" class="ghost small">やめる</button>
+          <button type="button" id="btnCancel" class="ghost small">キャンセル</button>
           <button type="submit" class="primary small">保存</button>
         </div>
       </form>
@@ -76,7 +93,7 @@
     <section id="tab-settings" class="tab">
       <div class="card">
         <h3>仕分け元フォルダ</h3>
-        <p class="hint">Dropboxのカメラアップロードなど、写真が溜まるフォルダ</p>
+        <p class="hint">Dropboxのカメラアップロードなど、写真が入っているフォルダ</p>
         <div class="path" id="sSource">未設定</div>
         <div class="row"><button class="small" data-pick="sourceDir">変更</button><button class="ghost small" data-open="sourceDir">開く</button></div>
       </div>
@@ -116,7 +133,10 @@
   </aside>
 
   <div id="mapWrap">
-    <div id="map"></div>
+    <div id="map" role="region" aria-label="現場と仕分け範囲の地図"></div>
+    <button id="fitMap" class="hidden" title="登録したすべての現場を地図に表示">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/><circle cx="12" cy="12" r="3"/></svg>全体を表示
+    </button>
     <div id="feed" class="hidden">
       <div class="feedHead"><span id="feedTitle">仕分け中</span><span id="feedCount"></span></div>
       <ul id="feedList"></ul>
@@ -128,6 +148,11 @@
     <div id="summary" class="hidden"></div>
   </div>
 </main>
+<footer>
+  <div id="status" role="status">準備ができています</div>
+  <div class="bar" role="progressbar" aria-label="仕分けの進み具合" aria-valuenow="0"><div id="barFill"></div></div>
+  <span id="modeHint">「試しに確認」では写真を移動しません</span>
+</footer>
 
 <script src="vendor/leaflet.js"></script>
 <script src="app.js"></script>

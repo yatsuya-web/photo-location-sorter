@@ -1,20 +1,42 @@
 # 写真の場所データからフォルダ分けをするやつ
 
-やつ屋のWindows向けアプリです。写真に記録されたGPS情報を読み取り、登録した地点と半径に応じてフォルダへ振り分けます。移動前に「試しに確認」で結果を確認でき、仕分け後は「履歴」から元に戻せます。
+写真に記録された撮影場所をもとに、Windowsのフォルダへ仕分ける「やつ屋」のアプリです。地図に現場と半径を登録すると、どの写真をどこへ移すかを、移動前に確認できます。
 
-## ダウンロード
+**[Windows 64ビット版をダウンロード（ZIP）](https://github.com/yatsuya-web/photo-location-sorter/releases/latest/download/PhotoLocationSorter-win-x64.zip)**　｜　[変更履歴・SHA-256](https://github.com/yatsuya-web/photo-location-sorter/releases/latest)　｜　[使い方](使い方.txt)
 
-[Windows 64ビット版ZIPをダウンロード](https://github.com/yatsuya-web/photo-location-sorter/releases/latest/download/PhotoLocationSorter-win-x64.zip)。[変更履歴とSHA-256](https://github.com/yatsuya-web/photo-location-sorter/releases/latest) も確認できます。ZIPをすべて展開し、「PhotoLocationSorter」フォルダ内の「写真の場所データからフォルダ分けをするやつ.exe」を開きます。
+> **Windowsで起動が止まる場合があります。** 配布版にはコード署名が付いていません。初回起動時などにMicrosoft Defender SmartScreenの警告が表示されることがあります。
 
-[使い方](使い方.txt) · [やつ屋](https://home.yatsuya-web.chatgpt.site/windows-tools/photo-location-sorter/)
+![現場一覧と地図。名古屋駅と名城公園を登録した例](docs/windows.png)
 
-## ダウンロードしたファイルを確認する
+*Windows版 v1.1.0 の画面例です。表示しているフォルダと登録地点はサンプルです。地図の出典は[国土地理院の地理院タイル（標準地図）](https://maps.gsi.go.jp/development/ichiran.html)です。*
 
-PowerShellで次のコマンドを実行し、Releasesにある `PhotoLocationSorter-win-x64.zip.sha256` の先頭に記載された値と比較してください。
+## 最初の仕分け
+
+1. ダウンロードしたZIPをすべて展開し、`PhotoLocationSorter` フォルダ内の `写真の場所データからフォルダ分けをするやつ.exe` を開きます。実行ファイルは同梱のフォルダと一緒に使います。
+2. **仕分け元フォルダ**を押して設定を開き、写真があるフォルダと移動先の親フォルダを選びます。
+3. **現場一覧**の**＋ 現場を追加**から名前を入力します。地図をクリックするか、座標（十進数・度分秒）またはGoogleマップのリンクを貼り付け、半径を決めて保存します。
+4. **試しに確認**で、移動予定の写真と枚数を確認します。この段階では写真は動きません。
+5. **仕分け開始**で対象の写真を移動します。移動結果は**履歴**で確認でき、元に戻すこともできます。
+
+仕分け元フォルダの直下だけを調べます。範囲が重なる場合は最も近い現場に振り分けます。位置情報がない写真と範囲外の写真は元の場所に残ります。
+
+## v1.1.0 の変更点
+
+- 現場一覧・登録フォーム・設定・履歴を、やつ屋の配色とイラストで統一しました。
+- 現場一覧に仕分け元と登録件数を表示し、現場ごとに半径と移動先を確認できるようにしました。
+- 地図の「全体を表示」で登録済みの現場を見渡せます。ピンの「⋯」から位置を変更したり、登録を削除したりできます。
+- 初期表示は名古屋駅付近です。登録済みの現場があれば、その範囲を表示します。
+
+## 以前の版をお使いの方へ
+
+前の版を終了してから、新しいZIPを別のフォルダに展開してください。設定と履歴の保存場所は従来と同じです。毎日の自動実行を利用中で、実行ファイルの場所が変わる場合は、新しい版の「設定」から時刻を確認して登録し直してください。
+
+## ZIPの照合
+
+PowerShellで次のコマンドを実行し、表示された値と同じリリースの `PhotoLocationSorter-win-x64.zip.sha256` の値を比較してください。
 
 ```powershell
 Get-FileHash -Algorithm SHA256 -LiteralPath .\PhotoLocationSorter-win-x64.zip
 ```
 
-このリポジトリには画面と写真仕分け処理のソースコードを収録しています。配布ZIPには実行に必要なElectronと依存ライブラリが同梱されています。
-Windows版の実行ファイルはコード署名なしです。初回起動時にWindowsの警告が表示される場合があります。SHA-256で、ダウンロードしたZIPと公開ファイルの一致を確認できます。
+[やつ屋で使い方を見る](https://home.yatsuya-web.chatgpt.site/windows-tools/photo-location-sorter/)

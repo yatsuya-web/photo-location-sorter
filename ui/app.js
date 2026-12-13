@@ -17,7 +17,7 @@ const placeLayer = L.layerGroup();
 let places = []; // ここは何ですか？の候補
 
 // ---------- 地図 ----------
-const map = L.map('map', { zoomControl: true }).setView([34.965, 136.624], 13); // 四日市あたり
+const map = L.map('map', { zoomControl: true }).setView([35.1709, 136.8815], 15); // 初期表示は名古屋駅付近
 const gsiStd = L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png', {
   maxZoom: 18, attribution: '<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank">国土地理院</a>',
 }).addTo(map);
@@ -62,23 +62,43 @@ function fitSites(extra = []) {
   const pts = cfg.sites.map((s) => [s.lat, s.lng]).concat(extra);
   if (!pts.length) return;
   const feedOpen = !$('#feed').classList.contains('hidden');
-  const opt = { paddingTopLeft: [150, 60], paddingBottomRight: [feedOpen ? 400 : 60, 60], maxZoom: 17 };
+  const width = map.getSize().x;
+  const margin = feedOpen ? Math.min(360, width * .43) + 105 : 145;
+  const opt = { paddingTopLeft: [76, 75], paddingBottomRight: [margin, 75], maxZoom: 17 };
   if (pts.length === 1) map.fitBounds(L.latLngBounds([pts[0], pts[0]]).pad(0.002), { ...opt, maxZoom: 16 });
   else map.fitBounds(L.latLngBounds(pts), opt);
 }
 
 // ---------- 現場一覧 ----------
+function updateSource() {
+  const source = $('#sourceLabel');
+  source.textContent = cfg.sourceDir || '設定でフォルダを選択';
+  source.title = source.textContent;
+}
+$('#sourceLink').onclick = () => {
+  switchTab('settings');
+  $('#tab-settings').scrollTop = 0;
+  $('[data-pick="sourceDir"]').focus();
+};
+$('#fitMap').onclick = () => fitSites();
+
 function renderSites() {
+  updateSource();
+  $('#siteCount').textContent = cfg.sites.length + '件';
+  $('#fitMap').classList.toggle('hidden', !cfg.sites.length);
   const box = $('#siteList');
   if (!cfg.sites.length) {
-    box.innerHTML = '<div class="empty">まだ現場がありません。<br>「＋ 現場を追加」から登録してください。</div>';
+    box.innerHTML = '<div class="empty"><img src="locations.svg" alt="" width="194" height="110"><strong>仕分け先を登録しましょう</strong>「現場を追加」を押して、地図上で<br>撮影場所と半径を指定できます。</div>';
   } else {
     box.innerHTML = cfg.sites.map((s) => `
-      <div class="site" data-id="${s.id}" style="--c:${colorOf(s)}">
+      <button type="button" class="site" data-id="${esc(s.id)}" style="--c:${colorOf(s)}">
         <span class="dot"></span>
-        <div><div class="nm">${esc(s.name)}</div><div class="meta">半径 ${s.radius}m ・ ${esc(s.folder || '親フォルダ\\' + s.name)}</div></div>
-        <div class="cnt" id="cnt-${s.id}"></div>
-      </div>`).join('');
+        <span class="details"><span class="nm">${esc(s.name)}</span>
+          <span class="meta">半径 ${s.radius} m</span>
+          <span class="destination">${esc(s.folder || '親フォルダ内の「' + s.name + '」')}</span>
+        </span>
+        <span class="cnt" id="cnt-${esc(s.id)}"></span>
+      </button>`).join('');
     box.querySelectorAll('.site').forEach((el) => el.addEventListener('click', () => {
       const s = cfg.sites.find((x) => x.id === el.dataset.id);
       map.setView([s.lat, s.lng], 17);
@@ -170,7 +190,9 @@ function openForm(site, preset) {
   $('#fFolder').value = site?.folder || '';
   $('#btnDel').classList.toggle('hidden', !site);
   $('#siteForm').classList.remove('hidden');
-  $('#btnAdd').classList.add('hidden');
+  $('#overview').classList.add('hidden');
+  $('#fitMap').disabled = true;
+  $('#tab-sites').scrollTop = 0;
   const pos = site || preset;
   setTemp(pos ? { lat: pos.lat, lng: pos.lng } : null);
   $('#fName').focus();
@@ -183,7 +205,8 @@ function closeForm() {
   $('#pinMoveHint').classList.add('hidden');
   setTemp(null);
   $('#siteForm').classList.add('hidden');
-  $('#btnAdd').classList.remove('hidden');
+  $('#overview').classList.remove('hidden');
+  $('#fitMap').disabled = false;
 }
 
 $('#btnAdd').onclick = () => openForm(null);
@@ -271,7 +294,11 @@ $('#btnDel').onclick = () => removeSite(editing);
 
 // ---------- タブ ----------
 function switchTab(name) {
-  document.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === name));
+  document.querySelectorAll('.tabs button').forEach((b) => {
+    const selected = b.dataset.tab === name;
+    b.classList.toggle('on', selected);
+    b.setAttribute('aria-pressed', String(selected));
+  });
   document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('on', t.id === 'tab-' + name));
   if (name === 'history') renderRuns();
   if (name === 'settings') renderSettings();
@@ -280,6 +307,7 @@ document.querySelectorAll('.tabs button').forEach((b) => (b.onclick = () => swit
 
 // ---------- 設定 ----------
 function renderSettings() {
+  updateSource();
   $('#sSource').textContent = cfg.sourceDir || '未設定';
   $('#sDest').textContent = cfg.destRoot || '未設定（仕分け元の隣に「現場別」を作ります）';
   $('#sLog').textContent = cfg.logDir || '未設定（アプリの設定フォルダ）';
@@ -375,8 +403,12 @@ $('#btnLog').onclick = () => api.openLog();
 // ---------- 仕分けとアニメーション ----------
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-function setStatus(t) { $('#status').textContent = t; }
-function setBar(p) { $('#barFill').style.width = `${Math.round(p * 100)}%`; }
+function setStatus(t) { $('#status').textContent = t; $('#status').title = t; }
+function setBar(p) {
+  const percent = Number.isFinite(p) ? Math.round(clamp(p, 0, 1) * 100) : 0;
+  $('#barFill').style.width = percent + '%';
+  $('.bar').setAttribute('aria-valuenow', String(percent));
+}
 api.onProgress(({ done, total }) => { setStatus(`写真を読み取り中… ${done} / ${total}`); setBar(done / total * 0.3); });
 
 function bump(siteId) {
@@ -468,6 +500,9 @@ function fmtDist(m) { return m == null ? '' : m >= 1000 ? (m / 1000).toFixed(1) 
 
 function lock(on) {
   running = on;
+  document.body.classList.toggle('busy', on);
+  $('#btnAdd').disabled = on;
+  if (!on) $('#modeHint').textContent = '「試しに確認」では写真を移動しません';
   $('#btnRun').disabled = on;
   $('#btnDry').disabled = on;
   if (on) closeForm();
@@ -476,6 +511,8 @@ function lock(on) {
 async function run(dry) {
   if (running) return;
   lock(true);
+  $('#modeHint').textContent = dry ? '確認のみ・写真は移動しません' : '写真を移動しています';
+  $('#feedCount').textContent = '';
   $('#summary').classList.add('hidden');
   runLayer.clearLayers();
   Object.keys(siteLayers).forEach((id) => { siteLayers[id].count = 0; const s = cfg.sites.find((x) => x.id === id); siteLayers[id].marker.setIcon(pinIcon(s, 0)); });
@@ -537,9 +574,14 @@ function showSummary(dry, counts, run) {
     ${places.length ? `<br>未登録の場所が <b>${places.length}か所</b> あります<button class="go">ここは何ですか？</button>` : ''}
     ${AUTO ? '<br><small>15秒後に自動で閉じます</small>' : ''}`;
   box.classList.remove('hidden');
-  box.querySelector('.close').onclick = () => box.classList.add('hidden');
+  function dismissResult() {
+    box.classList.add('hidden');
+    $('#feed').classList.add('hidden');
+    $('#tray').classList.add('hidden');
+  }
+  box.querySelector('.close').onclick = dismissResult;
   const go = box.querySelector('.go');
-  if (go) go.onclick = () => { box.classList.add('hidden'); $('#feed').classList.add('hidden'); focusPlace(places[0]); };
+  if (go) go.onclick = () => { dismissResult(); focusPlace(places[0]); };
 }
 
 // ---------- ここは何ですか？ ----------
